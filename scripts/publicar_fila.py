@@ -40,7 +40,19 @@ def api(method, path, params):
         raise Falha(f"API {method} {path.split('/')[-1]}: HTTP {e.code} {txt}")
 
 
+def verificar():
+    if not TOKEN:
+        raise Falha("segredo IG_ACCESS_TOKEN não configurado no repositório")
+    d = api("GET", IG, {"fields": "username"})
+    res = {"ok": True, "username": d.get("username"), "quando": datetime.now(BRT).strftime("%d/%m/%Y %H:%M")}
+    os.makedirs("fila", exist_ok=True)
+    json.dump(res, open("fila/verificacao.json", "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+    print("TOKEN OK:", res)
+
+
 def main():
+    if os.environ.get("VERIFICAR") == "true":
+        return verificar()
     if not __import__("re").fullmatch(r"\d{4}-\d{2}-\d{2}", DATA):
         raise Falha(f"data inválida: {DATA!r}")
     fila = f"fila/{DATA}.json"
