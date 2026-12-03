@@ -1,0 +1,39 @@
+name: Publicar carrossel no Instagram
+
+on:
+  schedule:
+    # 10:57 UTC = 7:57 em Brasília (sem horário de verão), seg/qua/sex
+    - cron: "57 10 * * 1,3,5"
+  workflow_dispatch:
+    inputs:
+      data:
+        description: "Data da fila (AAAA-MM-DD). Deixe vazio para hoje."
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publicar
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publicar
+        env:
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          IG_USER_ID: "17841467212711989"
+          DATA: ${{ github.event.inputs.data }}
+        run: python3 scripts/publicar_fila.py
+      - name: Gravar resultado na fila
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add fila
+          git diff --cached --quiet || { git commit -m "Resultado da publicação"; git pull --rebase -q; git push; }
