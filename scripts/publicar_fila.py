@@ -76,6 +76,17 @@ def main():
             time.sleep(10)
         else:
             raise Falha(f"imagem não ficou pública: {u}")
+    # Trava contra post duplicado: se a mesma legenda já foi publicada nas últimas 20h, não publica.
+    recentes = api("GET", f"{IG}/media", {"fields": "caption,timestamp,permalink", "limit": "10"}).get("data", [])
+    limite = datetime.now(timezone.utc) - timedelta(hours=20)
+    for m in recentes:
+        quando = datetime.strptime(m["timestamp"], "%Y-%m-%dT%H:%M:%S%z")
+        if quando >= limite and (m.get("caption") or "").strip() == legenda.strip():
+            res = {"data": DATA, "pasta": pasta, "link": m.get("permalink", ""),
+                   "obs": "já estava publicado (trava de duplicado); nada foi postado de novo"}
+            json.dump(res, open(feito, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+            print("JÁ PUBLICADO, não posta de novo:", m.get("permalink"))
+            return
     filhos = [api("POST", f"{IG}/media", {"image_url": u, "is_carousel_item": "true"})["id"] for u in urls]
     car = api("POST", f"{IG}/media", {"media_type": "CAROUSEL", "children": ",".join(filhos), "caption": legenda})["id"]
     for _ in range(12):
