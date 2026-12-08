@@ -152,6 +152,11 @@ def main():
             print("pula:", base)
             continue
         falta = quando - agora()
+        # O cron do GitHub chega a atrasar horas. Rodada agendada não publica item com mais de 60 min de atraso
+        # (o disparo pela fila e o botão Run workflow continuam valendo).
+        if os.environ.get("GITHUB_EVENT_NAME") == "schedule" and falta < -timedelta(minutes=60):
+            print(f"{base}: rodada agendada atrasada ({quando:%H:%M}); não publica fora de hora.")
+            continue
         if falta > ESPERA_MAX:
             print(f"{base}: horário {quando:%H:%M} longe demais; fica para outra rodada.")
             continue
