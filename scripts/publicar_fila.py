@@ -2,7 +2,7 @@
 """Publica no Instagram os itens da fila do dia (GitHub Actions, workflow publicar.yml).
 
 Arquivos da fila (pasta fila/):
-  AAAA-MM-DD.json        -> publica às 08:00 de Brasília (carrossel do dia)
+  AAAA-MM-DD.json        -> publica às 12:00 de Brasília (carrossel do dia)
   AAAA-MM-DD-HHMM.json   -> publica às HH:MM de Brasília (ex.: post de opinião 1800)
   conteúdo: {"pasta": "carrossel/x", "imagens": ["01.jpg", ...], "legenda": "..."}
   1 imagem = post de foto única; 2 a 20 = carrossel.
@@ -66,7 +66,7 @@ def itens_do_dia(dia):
         m = re.fullmatch(rf"fila/{dia}(?:-(\d{{2}})(\d{{2}}))?\.json", f)
         if not m:
             continue  # ignora .publicado.json etc.
-        hh, mm = (int(m.group(1)), int(m.group(2))) if m.group(1) else (8, 0)
+        hh, mm = (int(m.group(1)), int(m.group(2))) if m.group(1) else (12, 0)
         quando = datetime.strptime(dia, "%Y-%m-%d").replace(hour=hh, minute=mm, tzinfo=BRT)
         out.append((quando, f[:-5]))
     return sorted(out)
