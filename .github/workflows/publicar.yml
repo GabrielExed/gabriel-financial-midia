@@ -48,4 +48,4 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add fila
-          git diff --cached --quiet || { git commit -m "Resultado da publicação"; git pull --rebase -q; git push; }
+          git diff --cached --quiet || { git commit -q -m "Resultado da publicação"; git pull --rebase -q -X ours || { git rebase --abort; echo "Resultado já gravado por outra rodada; nada a fazer."; exit 0; }; git push; }
