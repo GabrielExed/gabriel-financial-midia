@@ -14,7 +14,7 @@ Travas (nunca publica duas vezes):
 Se o horário do item ainda não chegou e falta menos de 5h40, espera; se falta mais, deixa para outra rodada.
 Resultado: <item>.publicado.json (link) ou <item>.erro.txt.
 """
-import glob, json, os, re, sys, time, urllib.parse, urllib.request, urllib.error
+import glob, json, os, re, subprocess, sys, time, urllib.parse, urllib.request, urllib.error
 from datetime import datetime, timezone, timedelta
 
 API = "https://graph.facebook.com/v27.0"
@@ -96,6 +96,19 @@ def esperar_container(cid):
     raise Falha(f"container não ficou pronto: {st}")
 
 
+def travado(base, dia):
+    """Olha o repositório REMOTO: uma trava criada depois do início desta rodada também vale."""
+    try:
+        subprocess.run(["git", "fetch", "-q", "origin", "main"], check=True, timeout=120)
+    except Exception as e:
+        raise Falha(f"não consegui conferir a trava no repositório ({e}); não publica por segurança")
+    for f in (f"fila/NAO-PUBLICAR-{dia}", base + ".NAO-PUBLICAR", base + ".publicado.json"):
+        if subprocess.run(["git", "cat-file", "-e", f"FETCH_HEAD:{f}"], capture_output=True).returncode == 0:
+            print(f"{base}: trava encontrada no repositório ({f}); não publica.")
+            return True
+    return False
+
+
 def publicar(base, dia):
     feito = base + ".publicado.json"
     item = json.load(open(base + ".json", encoding="utf-8"))
@@ -125,7 +138,7 @@ def publicar(base, dia):
         filhos = [api("POST", f"{IG}/media", {"image_url": u, "is_carousel_item": "true"})["id"] for u in urls]
         cid = api("POST", f"{IG}/media", {"media_type": "CAROUSEL", "children": ",".join(filhos), "caption": legenda})["id"]
     esperar_container(cid)
-    if os.path.exists(feito):  # checagem final antes do botão
+    if os.path.exists(feito) or travado(base, dia):  # checagem final antes do botão
         print("Marcador apareceu durante o preparo; não publica.")
         return
     mid = api("POST", f"{IG}/media_publish", {"creation_id": cid})["id"]
@@ -163,6 +176,8 @@ def main():
         if falta.total_seconds() > 0:
             print(f"{base}: esperando até {quando:%H:%M}...")
             time.sleep(falta.total_seconds())
+        if travado(base, dia):
+            continue
         if not TOKEN or not IG:
             raise Falha("segredo IG_ACCESS_TOKEN não configurado no repositório")
         try:
